@@ -1,0 +1,64 @@
+# Installation utilisateur HMA Next (Docker Compose / Dockhand).
+# La reference de version est explicite ; ne pas utiliser latest par defaut.
+# HTTPS local genere et persiste par le Manager sur un volume neuf.
+# Sans HMA_TLS_HOST optionnel, le certificat couvre localhost, pas l'IP de la VM.
+# Pour l'acces navigateur/Agent par IP : renseigner le nom/IP dans le Compose
+# AVANT le premier demarrage, ou importer un certificat TLS externe.
+name: hma-next
+
+services:
+  manager:
+    image: ghcr.io/slideboy/hma-next-manager:v1.0.1
+    container_name: hma-next-manager
+    # Définir HMA_TLS_HOST avant le premier démarrage
+    # pour inclure l'adresse IP ou le DNS dans le certificat HTTPS.
+    command:
+      - serve
+      - -db
+      - /data/hma.db
+      - -listen
+      - 0.0.0.0:8443
+      - -tls-cert
+      - /tls/hma-manager.crt
+      - -tls-key
+      - /tls/hma-manager.key
+      - -tls-host
+      - ${HMA_TLS_HOST:-localhost}
+      - -frontend
+      - /site
+      - -backup-dir
+      - /backup
+    # Fuseau de planification des sauvegardes (nom IANA).
+    environment:
+      TZ: ${TZ:-Europe/Paris}
+    restart: unless-stopped
+    user: "1000:1000"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "${HMA_HTTPS_PORT:-443}:8443"
+    volumes:
+      - type: volume
+        source: hma_data
+        target: /data
+      - type: volume
+        source: hma_tls
+        target: /tls
+      - type: volume
+        source: hma_backup
+        target: /backup
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+
+# Noms stables meme si Dockhand renomme le projet/stack.
+# Ne jamais utiliser "docker compose down -v" : suppression des donnees.
+volumes:
+  hma_data:
+    name: hma-next-data
+  hma_tls:
+    name: hma-next-tls
+  hma_backup:
+    name: hma-next-backup

@@ -1,0 +1,28 @@
+# Archives de sauvegarde
+*.tar.gz
+
+# Configuration sensible
+.env
+.env.*
+!.env.example
+
+# Bases de données locales
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+
+# Cles et certificats locaux
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+
+# Repertoires de donnees et de secrets a la racine
+/data/
+/tls/
+/backup/
+/deploy/data/
+/deploy/tls/
+/deploy/backup/

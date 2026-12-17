@@ -1,0 +1,15 @@
+HMA Next — Graphic assets / Ressources graphiques
+17 December / décembre 2026
+
+frontend/public/images/atelier-reference.png
+frontend/public/favicon.ico
+
+Created with ChatGPT specifically for HMA Next, based on the approved mock-up and icon.
+The decorative image was cropped and given a transparency mask; the icon was converted to ICO.
+The original mock-up and source icon are retained separately; they are not shipped in the frontend.
+These assets are made available under the project's MIT terms to the extent of the rights held by the project; third-party rights, if any, are unaffected.
+
+Créés avec ChatGPT spécifiquement pour HMA Next, à partir de la maquette et de l’icône validées.
+Le décor a été recadré et doté d’un masque de transparence ; l’icône a été convertie en ICO.
+La maquette et l’icône source sont conservées séparément et ne sont pas distribuées avec le frontend.
+Ces ressources sont mises à disposition sous les conditions MIT du projet dans la limite des droits détenus ; les éventuels droits de tiers restent inchangés.

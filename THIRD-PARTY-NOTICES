@@ -1,0 +1,146 @@
+HMA Next — THIRD-PARTY NOTICES / MENTIONS DES COMPOSANTS TIERS
+
+HMA Next original code is provided under the MIT license (LICENSE).
+Third-party components retain their own licenses and copyright notices.
+The original notices below are preserved without alteration.
+The listed scope is conservative; inclusion of a notice does not imply that every listed component is linked or redistributed.
+
+Le code original de HMA Next est sous licence MIT (LICENSE).
+Les composants tiers restent soumis à leurs propres licences et mentions.
+Les textes originaux sont conservés sans modification.
+Ce périmètre est conservateur : une mention ne signifie pas que tout le composant est redistribué.
+
+Go — modules de production
+
+github.com/dustin/go-humanize v1.1.0 — voir les textes originaux
+  licenses/go/github.com__dustin__go-humanize_at_v1.1.0/LICENSE
+
+github.com/google/uuid v1.6.0 — voir les textes originaux
+  licenses/go/github.com__google__uuid_at_v1.6.0/LICENSE
+
+github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec — voir les textes originaux
+  licenses/go/github.com__remyoudompheng__bigfft_at_v0.0.0-20230129092748-24d4a6f8daec/LICENSE
+
+golang.org/x/crypto v0.62.0 — voir les textes originaux
+  licenses/go/golang.org__x__crypto_at_v0.62.0/LICENSE
+  licenses/go/golang.org__x__crypto_at_v0.62.0/PATENTS
+
+golang.org/x/sys v0.51.0 — voir les textes originaux
+  licenses/go/golang.org__x__sys_at_v0.51.0/LICENSE
+  licenses/go/golang.org__x__sys_at_v0.51.0/PATENTS
+
+modernc.org/libc v1.80.1 — voir les textes originaux
+  licenses/go/modernc.org__libc_at_v1.80.1/AUTHORS
+  licenses/go/modernc.org__libc_at_v1.80.1/LICENSE
+  licenses/go/modernc.org__libc_at_v1.80.1/LICENSE-3RD-PARTY.md
+
+modernc.org/mathutil v1.7.1 — voir les textes originaux
+  licenses/go/modernc.org__mathutil_at_v1.7.1/AUTHORS
+  licenses/go/modernc.org__mathutil_at_v1.7.1/LICENSE
+  licenses/go/modernc.org__mathutil_at_v1.7.1/mersenne/AUTHORS
+  licenses/go/modernc.org__mathutil_at_v1.7.1/mersenne/LICENSE
+
+modernc.org/memory v1.12.1 — voir les textes originaux
+  licenses/go/modernc.org__memory_at_v1.12.1/AUTHORS
+  licenses/go/modernc.org__memory_at_v1.12.1/LICENSE
+  licenses/go/modernc.org__memory_at_v1.12.1/LICENSE-GO
+  licenses/go/modernc.org__memory_at_v1.12.1/LICENSE-MMAP-GO
+
+modernc.org/sqlite v1.64.0 — voir les textes originaux
+  licenses/go/modernc.org__sqlite_at_v1.64.0/AUTHORS
+  licenses/go/modernc.org__sqlite_at_v1.64.0/LICENSE
+  licenses/go/modernc.org__sqlite_at_v1.64.0/LICENSE-3RD-PARTY.md
+  licenses/go/modernc.org__sqlite_at_v1.64.0/LICENSE-SQLITE
+  licenses/go/modernc.org__sqlite_at_v1.64.0/LICENSE-SQLITE_VEC
+
+npm — non-dev (périmètre conservateur)
+
+@babel/helper-string-parser 7.29.14 — MIT
+  licenses/npm/_at_babel__helper-string-parser_at_7.29.14/LICENSE
+
+@babel/helper-validator-identifier 7.29.7 — MIT
+  licenses/npm/_at_babel__helper-validator-identifier_at_7.29.7/LICENSE
+
+@babel/parser 7.29.14 — MIT
+  licenses/npm/_at_babel__parser_at_7.29.14/LICENSE
+
+@babel/types 7.29.14 — MIT
+  licenses/npm/_at_babel__types_at_7.29.14/LICENSE
+
+@jridgewell/sourcemap-codec 1.6.0 — MIT
+  licenses/npm/_at_jridgewell__sourcemap-codec_at_1.6.0/LICENSE
+
+@vue/compiler-core 3.5.45 — MIT
+  licenses/npm/_at_vue__compiler-core_at_3.5.45/LICENSE
+
+@vue/compiler-dom 3.5.45 — MIT
+  licenses/npm/_at_vue__compiler-dom_at_3.5.45/LICENSE
+
+@vue/compiler-sfc 3.5.45 — MIT
+  licenses/npm/_at_vue__compiler-sfc_at_3.5.45/LICENSE
+
+@vue/compiler-ssr 3.5.45 — MIT
+  licenses/npm/_at_vue__compiler-ssr_at_3.5.45/LICENSE
+
+@vue/reactivity 3.5.45 — MIT
+  licenses/npm/_at_vue__reactivity_at_3.5.45/LICENSE
+
+@vue/runtime-core 3.5.45 — MIT
+  licenses/npm/_at_vue__runtime-core_at_3.5.45/LICENSE
+
+@vue/runtime-dom 3.5.45 — MIT
+  licenses/npm/_at_vue__runtime-dom_at_3.5.45/LICENSE
+
+@vue/server-renderer 3.5.45 — MIT
+  licenses/npm/_at_vue__server-renderer_at_3.5.45/LICENSE
+
+@vue/shared 3.5.45 — MIT
+  licenses/npm/_at_vue__shared_at_3.5.45/LICENSE
+
+csstype 3.2.4 — MIT
+  licenses/npm/csstype_at_3.2.4/LICENSE
+
+entities 7.0.1 — BSD-2-Clause
+  licenses/npm/entities_at_7.0.1/LICENSE
+
+estree-walker 2.0.2 — MIT
+  licenses/npm/estree-walker_at_2.0.2/LICENSE
+
+magic-string 0.30.21 — MIT
+  licenses/npm/magic-string_at_0.30.21/LICENSE
+
+nanoid 3.3.20 — MIT
+  licenses/npm/nanoid_at_3.3.20/LICENSE
+
+picocolors 1.1.1 — ISC
+  licenses/npm/picocolors_at_1.1.1/LICENSE
+
+postcss 8.5.33 — MIT
+  licenses/npm/postcss_at_8.5.33/LICENSE
+
+source-map-js 1.2.2 — BSD-3-Clause
+  licenses/npm/source-map-js_at_1.2.2/LICENSE
+
+vue 3.5.45 — MIT
+  licenses/npm/vue_at_3.5.45/LICENSE
+
+Go toolchain / standard library — go1.27.5
+  licenses/go/toolchain-go1.27.5/LICENSE
+  licenses/go/toolchain-go1.27.5/PATENTS
+  licenses/go/toolchain-go1.27.5/src/crypto/internal/boring/LICENSE
+  licenses/go/toolchain-go1.27.5/src/vendor/golang.org/x/crypto/LICENSE
+  licenses/go/toolchain-go1.27.5/src/vendor/golang.org/x/crypto/PATENTS
+  licenses/go/toolchain-go1.27.5/src/vendor/golang.org/x/net/LICENSE
+  licenses/go/toolchain-go1.27.5/src/vendor/golang.org/x/net/PATENTS
+  licenses/go/toolchain-go1.27.5/src/vendor/golang.org/x/sys/LICENSE
+  licenses/go/toolchain-go1.27.5/src/vendor/golang.org/x/sys/PATENTS
+  licenses/go/toolchain-go1.27.5/src/vendor/golang.org/x/text/LICENSE
+  licenses/go/toolchain-go1.27.5/src/vendor/golang.org/x/text/PATENTS
+
+Open Sans — Apache-2.0
+  licenses/fonts/OpenSans/LICENSE-Apache-2.0.txt
+  licenses/fonts/OpenSans/LICENSE-OpenSans.txt
+
+Graphic assets / ressources graphiques
+  licenses/GRAPHIC-ASSETS.txt
+

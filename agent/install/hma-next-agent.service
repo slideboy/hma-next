@@ -1,0 +1,29 @@
+[Unit]
+Description=HMA Next native Linux Agent
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=hma-next-agent
+Group=hma-next-agent
+ExecStart=/usr/local/libexec/hma-next/hma-agent --config /var/lib/hma-next-agent/config.json
+Restart=on-failure
+RestartSec=10s
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/hma-next-agent
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

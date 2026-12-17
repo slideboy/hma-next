@@ -1,0 +1,14 @@
+[Unit]
+Description=HMA Next Debian APT index refresh socket
+
+[Socket]
+ListenStream=/run/hma-next-apt-refresh.sock
+Accept=yes
+SocketUser=root
+SocketGroup=hma-next-agent
+SocketMode=0660
+MaxConnections=1
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

@@ -1,0 +1,14 @@
+[Unit]
+Description=HMA Next Debian APT full-upgrade installer
+
+[Service]
+Type=exec
+User=root
+Group=root
+ExecStart=/usr/local/libexec/hma-next/hma-apt-install-helper
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+TimeoutStartSec=0
+# dpkg maintainer scripts need unrestricted access to the target system.
+# Unlike the read-only refresh helper, do not set ProtectSystem=full.
