@@ -15,6 +15,12 @@ Un Manager sous Docker, un Agent natif par machine Debian 12 ou 13 amd64. Aucune
 
 **Réseau local privé uniquement. Ne pas exposer HMA Next directement à Internet.**
 
+### Aperçu de l'interface
+
+![Vue d'ensemble de HMA Next](docs/screenshots/overview-fr.webp)
+
+[Voir toutes les captures d'écran](docs/fr/README.md#aperçu-de-linterface)
+
 ### Démarrer
 
 [Installation](docs/fr/INSTALLATION.md) · [Utilisation et entretien](docs/fr/UTILISATION.md) · [FAQ et dépannage](docs/fr/FAQ.md)
@@ -39,6 +45,12 @@ HMA Next is a monitoring and maintenance application for Linux machines in a per
 One Docker-based Manager, one native Agent per Debian 12 or 13 amd64 machine. Prebuilt installations require no compilation or external database server.
 
 **Private local network only. Do not expose HMA Next directly to the Internet.**
+
+### Interface preview
+
+![HMA Next overview](docs/screenshots/overview-en.webp)
+
+[View all screenshots](docs/en/README.md#interface-preview)
 
 ### Get started
 
