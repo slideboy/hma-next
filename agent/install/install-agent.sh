@@ -17,8 +17,8 @@ hma_message() {
 
 umask 077
 
-if [[ $# -ne 5 && $# -ne 6 ]]; then
-    printf "$(hma_message 'Utilisation : %s <binaire-agent> <certificat-ca> <url-manager> <nom-machine> <ip-machine> [--pairing-stdin]\n' 'Usage: %s <agent-binary> <ca-certificate> <manager-url> <machine-name> <machine-ip> [--pairing-stdin]\n')" "$0" >&2
+if [[ $# -lt 5 || $# -gt 7 ]]; then
+    printf "$(hma_message 'Utilisation : %s <binaire-agent> <certificat-ca> <url-manager> <nom-machine> <ip-machine> [--pairing-stdin] [--with-apt-helpers]\n' 'Usage: %s <agent-binary> <ca-certificate> <manager-url> <machine-name> <machine-ip> [--pairing-stdin] [--with-apt-helpers]\n')" "$0" >&2
     exit 2
 fi
 
@@ -28,13 +28,24 @@ manager_url=$3
 machine_name=$4
 machine_ip=$5
 pairing_mode=interactive
-if [[ $# -eq 6 ]]; then
-    if [[ $6 != --pairing-stdin ]]; then
-        printf "$(hma_message 'Option d’installation inconnue.\n' 'Unknown installation option.\n')" >&2
-        exit 2
-    fi
-    pairing_mode=stdin
-fi
+with_apt_helpers=0
+shift 5
+for option in "$@"; do
+    case "$option" in
+        --pairing-stdin)
+            [[ $pairing_mode == interactive ]] || exit 2
+            pairing_mode=stdin
+            ;;
+        --with-apt-helpers)
+            [[ $with_apt_helpers == 0 ]] || exit 2
+            with_apt_helpers=1
+            ;;
+        *)
+            printf "$(hma_message 'Option d’installation inconnue.\n' 'Unknown installation option.\n')" >&2
+            exit 2
+            ;;
+    esac
+done
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 
 if [[ $(id -u) -ne 0 ]]; then
@@ -54,6 +65,19 @@ fi
 if [[ ! -f "$agent_source" || ! -f "$ca_source" || ! -f "$script_dir/hma-next-agent.service" || ! -f "$script_dir/uninstall-agent.sh" || ! -f "$script_dir/upgrade-agent.sh" ]]; then
 	printf "$(hma_message 'Binaire Agent, certificat CA, unité systemd ou désinstallateur manquant.\n' 'Missing Agent binary, CA certificate, systemd unit or uninstaller.\n')" >&2
     exit 1
+fi
+
+# The complete installer requests both helpers before any enrollment or heartbeat.
+if [[ $with_apt_helpers == 1 ]]; then
+    for name in hma-apt-refresh-helper hma-apt-install-helper \
+        install-apt-refresh-helper.sh install-apt-install-helper.sh \
+        hma-next-apt-refresh.socket hma-next-apt-refresh@.service \
+        hma-next-apt-install.socket hma-next-apt-install@.service; do
+        if [[ ! -f $script_dir/$name || -L $script_dir/$name ]]; then
+            printf "$(hma_message 'Fichier manquant ou lien symbolique interdit : %s\n' 'Missing file or prohibited symbolic link: %s\n')" "$name" >&2
+            exit 1
+        fi
+    done
 fi
 
 agent_target=/usr/local/libexec/hma-next/hma-agent
@@ -107,6 +131,14 @@ install -o root -g root -m 0755 "$agent_source" "$agent_target"
 install -o root -g root -m 0755 "$script_dir/uninstall-agent.sh" "$uninstaller_target"
 install -o root -g root -m 0755 "$script_dir/upgrade-agent.sh" /usr/local/libexec/hma-next/upgrade-agent.sh
 install -o root -g root -m 0644 "$ca_source" "$ca_target"
+
+# Prepare the APT sockets before the Manager can dispatch any maintenance job.
+if [[ $with_apt_helpers == 1 ]]; then
+    bash "$script_dir/install-apt-refresh-helper.sh" "$script_dir/hma-apt-refresh-helper" --initial-install
+    bash "$script_dir/install-apt-install-helper.sh" "$script_dir/hma-apt-install-helper" --initial-install
+    systemctl is-active --quiet hma-next-apt-refresh.socket
+    systemctl is-active --quiet hma-next-apt-install.socket
+fi
 
 printf '%s\n' "$pairing_code" | runuser -u hma-next-agent -- "$agent_target" enroll \
     --manager "$manager_url" --ca "$ca_target" --name "$machine_name" --ip "$machine_ip" \

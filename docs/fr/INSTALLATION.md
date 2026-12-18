@@ -59,7 +59,7 @@ docker run -d \
   -v hma-next-data:/data \
   -v hma-next-tls:/tls \
   -v hma-next-backup:/backup \
-  ghcr.io/slideboy/hma-next-manager:v1.0.2 \
+  ghcr.io/slideboy/hma-next-manager:v1.0.3 \
   serve -db /data/hma.db -listen 0.0.0.0:8443 \
   -tls-cert /tls/hma-manager.crt -tls-key /tls/hma-manager.key \
   -tls-host 192.168.1.50 -frontend /site -backup-dir /backup

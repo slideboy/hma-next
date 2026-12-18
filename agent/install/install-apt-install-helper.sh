@@ -17,9 +17,14 @@ hma_message() {
 
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 
-if [[ $# -ne 1 || $(id -u) -ne 0 ]]; then
-  echo "Usage (root): bash install-apt-install-helper.sh ./hma-apt-install-helper" >&2
+if [[ ( $# -ne 1 && $# -ne 2 ) || $(id -u) -ne 0 ]]; then
+  echo "Usage (root): bash install-apt-install-helper.sh ./hma-apt-install-helper [--initial-install]" >&2
   exit 2
+fi
+initial_install=0
+if [[ $# -eq 2 ]]; then
+  [[ $2 == --initial-install ]] || exit 2
+  initial_install=1
 fi
 hma_debian_host() (
     release=/etc/os-release
@@ -58,12 +63,33 @@ for path in "$program" "$socket" "$service"; do
 done
 [[ -f $1 && ! -L $1 && -f $script_dir/hma-next-apt-install.socket && ! -L $script_dir/hma-next-apt-install.socket && -f $script_dir/hma-next-apt-install@.service && ! -L $script_dir/hma-next-apt-install@.service ]] || { echo "$(hma_message "Binaire ou unites systemd manquants." "Missing helper binary or units")" >&2; exit 1; }
 getent group hma-next-agent >/dev/null
-systemctl is-active --quiet hma-next-agent.service
+if [[ $initial_install == 1 ]]; then
+  # Only the fresh complete-install path may skip the Agent restart.
+  # At this point the account and binary exist, but enrollment has not begun.
+  for identity in /var/lib/hma-next-agent/config.json /var/lib/hma-next-agent/token; do
+    if [[ -e $identity || -L $identity ]]; then
+      echo "$(hma_message "Identité Agent déjà présente : installation initiale refusée." "Agent identity already exists: initial installation refused.")" >&2
+      exit 1
+    fi
+  done
+  if [[ ! -x /usr/local/libexec/hma-next/hma-agent ]] || systemctl is-active --quiet hma-next-agent.service; then
+    echo "$(hma_message "Préparation initiale de l'Agent invalide." "Invalid initial Agent preparation.")" >&2
+    exit 1
+  fi
+else
+  systemctl is-active --quiet hma-next-agent.service
+fi
 install -o root -g root -m 0755 "$1" "$program"
 install -o root -g root -m 0644 "$script_dir/hma-next-apt-install.socket" "$socket"
 install -o root -g root -m 0644 "$script_dir/hma-next-apt-install@.service" "$service"
 systemctl daemon-reload
 systemctl enable --now hma-next-apt-install.socket
-systemctl restart hma-next-agent.service
+if [[ $initial_install == 0 ]]; then
+  systemctl restart hma-next-agent.service
+fi
 systemctl is-active --quiet hma-next-apt-install.socket
-echo "$(hma_message "Assistant d’installation APT installe ; Agent reconnecte avec annonce de capacite." "APT installation helper installed; Agent reconnected with capability advertisement")"
+if [[ $initial_install == 1 ]]; then
+  echo "$(hma_message "Assistant APT préparé avant association de l'Agent." "APT helper prepared before Agent enrollment.")"
+else
+  echo "$(hma_message "Assistant d’installation APT installe ; Agent reconnecte avec annonce de capacite." "APT installation helper installed; Agent reconnected with capability advertisement")"
+fi

@@ -99,9 +99,7 @@ if id -u hma-next-agent >/dev/null 2>&1 || getent group hma-next-agent >/dev/nul
 fi
 echo "$(hma_message "Installation neuve Debian ; aucune mise à jour APT n'est lancée." "Fresh Debian installation; no APT updates will be started.")"
 echo "$(hma_message "En cas d'échec après association, ne pas relancer : conserver l'identité et diagnostiquer." "If installation fails after enrollment, do not retry: preserve the identity and diagnose the failure.")"
-bash "$script_dir/install-agent.sh" "$script_dir/hma-agent" "$ca" "$manager" "$machine" "$ip" "${pairing_mode[@]}"
-bash "$script_dir/install-apt-refresh-helper.sh" "$script_dir/hma-apt-refresh-helper"
-bash "$script_dir/install-apt-install-helper.sh" "$script_dir/hma-apt-install-helper"
+bash "$script_dir/install-agent.sh" "$script_dir/hma-agent" "$ca" "$manager" "$machine" "$ip" --with-apt-helpers "${pairing_mode[@]}"
 for unit in hma-next-agent.service hma-next-apt-refresh.socket hma-next-apt-install.socket; do
   systemctl is-active --quiet "$unit" || {
     echo "$(hma_message "Installation incomplète : $unit est inactif. Diagnostic nécessaire." "Incomplete installation: $unit is inactive. Diagnosis required.")" >&2
