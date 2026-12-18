@@ -6,6 +6,8 @@
 
 Sur une machine connectée : actualiser les dépôts si nécessaire, consulter la simulation, confirmer l'installation puis vérifier le résultat. Confirmer le redémarrage ou le nettoyage si nécessaire.
 
+Les mises à jour provenant des dépôts officiels, tiers ou locaux configurés par l'administrateur sont éligibles selon la politique native d'APT. HMA Next n'impose aucune liste de dépôts autorisés. Les protections contre les suppressions et rétrogradations restent actives.
+
 Lecture automatique : toutes les 1, 3 ou 6 heures (6 par défaut). Actualisation automatique des dépôts facultative. Aucune installation, suppression de paquets ou redémarrage automatique par HMA Next.
 
 ## Sauvegarde et restauration

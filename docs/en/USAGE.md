@@ -6,6 +6,8 @@
 
 On an online machine: refresh repositories if needed, review the simulation, confirm installation and check the result. Confirm reboot or cleanup if needed.
 
+Updates from official, third-party or local repositories configured by the administrator are eligible according to native APT policy. HMA Next does not impose a repository allowlist. Safeguards against package removals and downgrades remain active.
+
 Automatic checks: every 1, 3 or 6 hours (6 by default). Automatic repository refresh is optional. HMA Next never automatically installs or removes packages or reboots machines.
 
 ## Backup and restore
