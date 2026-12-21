@@ -60,4 +60,9 @@ header{display:flex;justify-content:space-between;align-items:center;color:#eab1
 h1{font:normal 35px Georgia,serif;margin:35px 0 15px}p{line-height:1.55;color:#d0d9d8}
 form{display:flex;flex-direction:column;gap:12px;margin-top:24px}label{font-weight:700}input{min-height:48px;padding:12px;border:1px solid #73868c;border-radius:8px;background:#132026;color:white;font:inherit}
 form button{margin-top:12px;padding:15px;border:1px solid #f1bd92;border-radius:9px;background:#e4a775;color:#172127;font-weight:800;cursor:pointer}form button:disabled{opacity:.6;cursor:default}.error{color:#ffb6a7}.password-help{margin:0;font-size:1rem;font-weight:700;color:#eab180}
+
+/* G1.4 - Finition des commandes. */
+header button[aria-pressed="true"]{background:var(--hma-copper-face);border-color:var(--hma-copper-edge);color:var(--hma-copper-text);box-shadow:var(--hma-copper-shadow)}
+form button{background:var(--hma-primary-face);border-color:var(--hma-primary-edge);color:var(--hma-primary-text);box-shadow:var(--hma-primary-shadow)}
+header button[aria-pressed="true"]:hover:not(:disabled),form button:hover:not(:disabled){filter:brightness(1.09)}
 </style>

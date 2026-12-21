@@ -445,6 +445,10 @@ onBeforeUnmount(() => {
             <span class="ledger-machine-name">
               <strong>{{ machineLabel(item) }}</strong>
               <ManagerHostMark v-if="item.managerHost" />
+              <span v-if="item.maintenanceActivity" class="ledger-activity">
+                <span class="ledger-activity-dot" aria-hidden="true"></span>
+                {{ t('activity.' + item.maintenanceActivity) }}
+              </span>
             </span>
           </span>
           <span class="ledger-os" :data-label="t('machines.distribution')">{{ item.os || t('machines.distributionPending') }}</span>
@@ -485,7 +489,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .machines-page{padding-top:12px}
-.agent-pairing{margin:-1px 0 25px;padding:25px 29px;border-color:#bd987c;background:linear-gradient(135deg,#33474e,#26363c 78%)}
+.agent-pairing{margin:-1px 0 25px;padding:25px 29px;border-color:#bd987c;background:var(--hma-panel-light),linear-gradient(135deg,#3b535a,#293f47 78%)}
 .pairing-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
 .pairing-kicker{display:block;color:#e8a878;letter-spacing:.17em;font-size:10px;font-weight:800;margin-bottom:7px}
 .pairing-heading h2{font-size:26px;color:#fff8f1}
@@ -523,12 +527,13 @@ onBeforeUnmount(() => {
 .inventory-search input{width:100%;border:0;outline:0;background:transparent;color:#fff9f2;font-size:14px;min-width:0}
 .inventory-search input::placeholder{color:#aebdbf;opacity:1}
 .inventory-search input::-webkit-search-cancel-button{cursor:pointer}
-.inventory-filters{display:inline-flex;align-items:center;gap:4px;border:1px solid #53666b;border-radius:11px;padding:5px;background:#15232acc;flex:0 0 auto}
+.inventory-filters{display:inline-flex;align-items:center;gap:4px;border:1px solid #63797e;border-radius:11px;padding:5px;background:#172b32dd;flex:0 0 auto}
 .inventory-filters button{border:1px solid transparent;background:transparent;border-radius:7px;color:#bfc9c9;padding:10px 16px;font-size:13px;font-weight:750;white-space:nowrap}
-.inventory-filters button:hover{color:#f5e5d8;background:#344249}
-.inventory-filters button.active{color:#ffd1aa;background:#6c4d3d;border-color:#99725b;box-shadow:inset 0 1px 0 #e7b59144}
-.inventory-ledger{border:1px solid #65767b;border-radius:17px;overflow:hidden;background:linear-gradient(120deg,#263840f0,#1c2e36ed);box-shadow:0 23px 37px #030b0f91,inset 0 1px 0 #dce8e723}
-.ledger-topline{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:24px 29px;background:linear-gradient(100deg,#3f5157b0,#30434a77);border-bottom:1px solid #6a787b}
+.inventory-filters button:hover{color:#f5e5d8;background:#354d55}
+.inventory-filters button.active{color:var(--hma-copper-text);background:var(--hma-copper-face);border-color:var(--hma-copper-edge);box-shadow:var(--hma-copper-shadow)}
+.inventory-filters button.active:hover:not(:disabled){border-color:var(--hma-selected-hover-edge);box-shadow:var(--hma-selected-hover-shadow)}
+.inventory-ledger{border:1px solid var(--hma-panel-edge);border-radius:17px;overflow:hidden;background:var(--hma-panel-light),linear-gradient(120deg,#304750f0,#233942ed);box-shadow:var(--hma-panel-shadow)}
+.ledger-topline{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:24px 29px;background:var(--hma-panel-light),linear-gradient(100deg,#47616ab0,#344b5377);border-bottom:1px solid #73898d}
 .ledger-topline>div{display:flex;align-items:center;gap:14px}
 .ledger-topline strong{font-size:21px;font-weight:800;color:#fff9f4}
 .copper-mark{height:22px;width:4px;border-radius:3px;background:#e8a46b;box-shadow:0 0 10px #e8a46b44}
@@ -537,13 +542,15 @@ onBeforeUnmount(() => {
 .ledger-head{padding:17px 25px;color:#aababe;text-transform:uppercase;letter-spacing:.1em;font-size:10px;font-weight:800;border-bottom:1px solid #5a6b70;background:#1a2a31a8}
 .ledger-row{width:100%;text-align:left;padding:18px 25px;border:0;border-bottom:1px solid #53656c;background:transparent;color:#ebedeb;min-height:86px;transition:background .18s ease,box-shadow .18s ease}
 .ledger-row:last-child{border-bottom:0}
-.ledger-row:hover{background:#40535c9c;box-shadow:inset 4px 0 0 #ecac75}
+.ledger-row:hover{background:#48616b9c;box-shadow:inset 4px 0 0 #ecac75}
 .ledger-row:focus-visible{outline:3px solid #f3b67f;outline-offset:-3px}
 .ledger-machine{display:flex;align-items:center;gap:11px;min-width:0}
 .row-index{font-family:Georgia,"Times New Roman",serif;color:#e1a36f;font-size:15px;flex:0 0 23px}
 .row-machine-icon{display:flex;align-items:center;color:#ebb17e;flex:0 0 25px}
 .row-machine-icon svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round}
 .ledger-machine-name{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+.ledger-activity{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:4px 8px;border:1px solid #b88962;border-radius:13px;background:#563b2d;color:#fff1df;font-size:11px;line-height:1.2;font-weight:700;overflow-wrap:anywhere}
+.ledger-activity-dot{width:6px;height:6px;border-radius:50%;background:#f5bd88;flex:0 0 auto}
 .ledger-machine strong{font-size:16px;font-weight:800;line-height:1.3;color:#fff9f2;overflow-wrap:anywhere}
 .ledger-os{color:#d5dddc;font-size:13px}
 .ledger-ip{color:#b3c6cb;font-size:13px;font-variant-numeric:tabular-nums}
@@ -574,4 +581,10 @@ onBeforeUnmount(() => {
 @media(max-width:680px){.inventory-intro{align-items:flex-start;flex-direction:column;gap:17px;margin-bottom:30px}.inventory-intro p{font-size:15px}.inventory-tally{align-items:flex-start}.inventory-tools{gap:12px}.inventory-search{min-width:0}.inventory-search input{font-size:12px}.inventory-filters{width:100%;justify-content:space-between}.inventory-filters button{padding:9px 10px;font-size:11px;flex:1}.ledger-topline{padding:20px}.ledger-topline strong{font-size:17px}.ledger-row{grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:19px 18px}.ledger-machine{grid-column:1;grid-row:1;gap:8px}.row-index{display:none}.ledger-machine strong{font-size:16px}.ledger-os,.ledger-ip{grid-column:1;grid-row:auto;font-size:12px}.ledger-status{grid-column:2;grid-row:1;font-size:11px}.ledger-updates{grid-column:2;grid-row:2/4;text-align:right;align-items:flex-end}.ledger-arrow{display:none}.ledger-footer{padding:16px 18px;line-height:1.5}}
 @media(max-width:680px){.inventory-tool-actions{gap:9px}.inventory-add-button{width:100%}}
 @media(max-width:680px){.agent-pairing{padding:22px 17px}.pairing-heading{align-items:flex-start}.pairing-heading h2{font-size:22px}.pairing-copy-command{width:100%}}
+
+/* G1.4 - Finition des commandes. */
+.inventory-add-button,.pairing-generate,.pairing-copy-command:not(:disabled){background:var(--hma-primary-face);border-color:var(--hma-primary-edge);color:var(--hma-primary-text);box-shadow:var(--hma-primary-shadow)}
+.pairing-close,.ledger-empty button{background:var(--hma-secondary-face);border-color:var(--hma-secondary-edge);color:var(--hma-secondary-text);box-shadow:var(--hma-secondary-shadow)}
+.pairing-generate:hover:not(:disabled),.pairing-copy-command:hover:not(:disabled),.pairing-close:hover:not(:disabled),.ledger-empty button:hover:not(:disabled){filter:brightness(1.09)}
+.inventory-add-button:disabled{box-shadow:none}
 </style>

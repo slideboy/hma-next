@@ -100,6 +100,9 @@ func RequestAgentAPTRefresh(ctx context.Context, db *sql.DB, id string, now time
 	if stopping {
 		return "", ErrAgentAPTBusy
 	}
+	if err := checkFleetMaintenanceGuard(ctx, tx, id, now, false); err != nil {
+		return "", err
+	}
 	_, err = tx.ExecContext(ctx, `INSERT INTO hma_agent_apt_refresh
         (agent_id,operation_id,requested_at,status) VALUES(?,?,?,'pending')
         ON CONFLICT(agent_id) DO UPDATE SET

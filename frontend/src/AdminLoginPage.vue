@@ -121,4 +121,9 @@ async function submitLogin() {
 @keyframes admin-spin{to{transform:rotate(360deg)}}
 @media(max-width:520px){.admin-login-card{padding:31px 24px 27px}.admin-login-heading{margin:42px 0 27px}.admin-login-brand strong{font-size:19px}.admin-login-brand small{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.admin-login-spinner{animation:none}}
+
+/* G1.4 - Finition des commandes. */
+.admin-login-languages button.active{background:var(--hma-copper-face);border-color:var(--hma-copper-edge);color:var(--hma-copper-text);box-shadow:var(--hma-copper-shadow)}
+.admin-login-submit{background:var(--hma-primary-face);border-color:var(--hma-primary-edge);color:var(--hma-primary-text);box-shadow:var(--hma-primary-shadow)}
+.admin-login-languages button.active:hover:not(:disabled){filter:brightness(1.09)}
 </style>

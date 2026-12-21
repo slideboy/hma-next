@@ -1,10 +1,13 @@
+import { readMaintenanceGuard } from './maintenanceGuard.js'
+
 // The Manager serves the frontend and API on the same HTTPS origin.
 // JavaScript never reads the HttpOnly session cookie.
 export class ApiError extends Error {
-  constructor(status) {
+  constructor(status, code = null) {
     super(`Administrator API returned HTTP ${status}`)
     this.name = 'ApiError'
     this.status = status
+    this.code = code
   }
 }
 
@@ -52,6 +55,19 @@ async function adminRequest(path, method, {
     referrerPolicy: 'no-referrer',
     ...(signal ? { signal } : {}),
   })
+}
+
+async function maintenanceRequestError(response) {
+  let code = null
+  if (response.status === 409) {
+    try {
+      const result = await response.json()
+      if (['manager_host_busy', 'remote_maintenance_busy'].includes(result?.error?.code)) {
+        code = result.error.code
+      }
+    } catch { /* Preserve the original HTTP status for malformed error bodies. */ }
+  }
+  return new ApiError(response.status, code)
 }
 
 async function readAdminJSON(response) {
@@ -237,6 +253,16 @@ export async function adminSaveAgentAvailability(seconds, csrfToken) {
   return saved
 }
 
+const knownMaintenanceActivities = new Set([
+  'apt_refresh', 'apt_install', 'apt_cleanup', 'reboot', 'agent_upgrade',
+])
+function readFleetMaintenanceActivity(value) {
+  if (typeof value !== 'string' || !knownMaintenanceActivities.has(value)) {
+    throw new Error('Invalid maintenance activity')
+  }
+  return value
+}
+
 // The inventory is sourced exclusively from the Manager, never from local state.
 export async function adminMachines() {
   const response = await adminRequest('/api/v1/admin/machines', 'GET')
@@ -270,6 +296,8 @@ export async function adminMachines() {
     return {
       id: record.id, name: record.name, ip: record.ip, seenAt: record.seen_at,
       managerHost: record.manager_host,
+      ...(record.maintenance_guard !== undefined ? { maintenanceGuard: readMaintenanceGuard(record.maintenance_guard) } : {}),
+      ...(record.maintenance_activity !== undefined ? { maintenanceActivity: readFleetMaintenanceActivity(record.maintenance_activity) } : {}),
       offlineAfterSeconds,
       availableAgentVersion,
       stopRequestedAt, stopAcknowledgedAt,
@@ -491,7 +519,7 @@ export async function adminRequestAPTRefresh(id, csrfToken) {
     csrfToken: readCSRF(csrfToken),
   })
   if (response.status !== 202) {
-    if (!response.ok) throw new ApiError(response.status)
+    if (!response.ok) throw await maintenanceRequestError(response)
     throw new Error('Unexpected APT refresh request response')
   }
   const value = await readAdminJSON(response)
@@ -577,7 +605,7 @@ async function requestAPTWrite(id, confirmedName, csrfToken, confirmManagerHost,
     }),
   })
   if (response.status !== 202) {
-    if (!response.ok) throw new ApiError(response.status)
+    if (!response.ok) throw await maintenanceRequestError(response)
     throw new Error('Unexpected installation response')
   }
   const value = await readAdminJSON(response)
@@ -628,7 +656,7 @@ export async function adminRequestMachineReboot(id, confirmedName, csrfToken, co
     }),
   })
   if (response.status !== 202) {
-    if (!response.ok) throw new ApiError(response.status)
+    if (!response.ok) throw await maintenanceRequestError(response)
     throw new Error('Unexpected reboot response')
   }
 }
@@ -1244,6 +1272,6 @@ export async function adminRequestAgentUpgrade(id, version, csrfToken) {
     })
 
   if (response.status !== 202) {
-    throw new ApiError(response.status)
+    throw await maintenanceRequestError(response)
   }
 }

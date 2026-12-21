@@ -395,4 +395,10 @@ const managerHost = computed(() =>
 .apt-settings-save{border:1px solid #e4b183;background:linear-gradient(#edb580,#d28d55);color:#15242b}
 .apt-settings-actions button:disabled{opacity:.45;cursor:not-allowed}
 .apt-settings-actions button:focus-visible{outline:2px solid #ecab73;outline-offset:3px}
+
+/* G1.4 - Finition des commandes. */
+.settings-language-options button.active{background:var(--hma-copper-face);border-color:var(--hma-copper-edge);color:var(--hma-copper-text);box-shadow:var(--hma-copper-shadow)}
+.apt-settings-save{background:var(--hma-primary-face);border-color:var(--hma-primary-edge);color:var(--hma-primary-text);box-shadow:var(--hma-primary-shadow)}
+.apt-settings-cancel{background:var(--hma-secondary-face);border-color:var(--hma-secondary-edge);color:var(--hma-secondary-text);box-shadow:var(--hma-secondary-shadow)}
+.settings-language-options button.active:hover:not(:disabled),.apt-settings-save:hover:not(:disabled),.apt-settings-cancel:hover:not(:disabled){filter:brightness(1.09)}
 </style>

@@ -48,6 +48,8 @@ export function presentAgentMachine(record, nowSeconds) {
     id: record.id,
     displayName: record.name,
     managerHost: record.managerHost === true,
+    ...(record.maintenanceGuard !== undefined ? { maintenanceGuard: record.maintenanceGuard } : {}),
+    maintenanceActivity: record.maintenanceActivity ?? null,
     ip: record.ip,
     connected,
     removalAllowed: !connected || (record.stopAcknowledgedAt > 0 &&

@@ -129,6 +129,10 @@ func newAgentUpgradeHandler(auth *AdminAuthService, db *sql.DB, logger *log.Logg
 			writeAPIError(w, 404, "not_found", "machine not found")
 		case errors.Is(err, storage.ErrAgentUpgradeNotReady):
 			writeAPIError(w, 409, "not_ready", "Agent upgrade unavailable")
+		case errors.Is(err, storage.ErrRemoteMaintenanceBusy):
+			writeAPIError(w, 409, "remote_maintenance_busy", "remote maintenance in progress")
+		case errors.Is(err, storage.ErrManagerHostMaintenanceBusy):
+			writeAPIError(w, 409, "manager_host_busy", "Manager host maintenance in progress")
 		case errors.Is(err, storage.ErrAgentUpgradeBusy):
 			writeAPIError(w, 409, "operation_pending", "another operation is in progress")
 		default:

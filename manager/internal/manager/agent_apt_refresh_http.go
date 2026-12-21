@@ -42,6 +42,10 @@ func newAgentAPTRefreshRequestHandler(auth *AdminAuthService, db *sql.DB, logger
 			}{OperationID: operationID, Status: "pending"})
 		case errors.Is(err, storage.ErrAgentNotFound):
 			writeAPIError(w, 404, "not_found", "machine not found")
+		case errors.Is(err, storage.ErrRemoteMaintenanceBusy):
+			writeAPIError(w, 409, "remote_maintenance_busy", "remote maintenance in progress")
+		case errors.Is(err, storage.ErrManagerHostMaintenanceBusy):
+			writeAPIError(w, 409, "manager_host_busy", "Manager host maintenance in progress")
 		case errors.Is(err, storage.ErrAgentAPTBusy):
 			writeAPIError(w, 409, "operation_pending", "APT installation already pending")
 		case errors.Is(err, storage.ErrAgentAPTNotReady):

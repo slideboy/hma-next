@@ -13,9 +13,9 @@ docker compose pull
 docker compose up -d
 ```
 
-Image de cette version : `ghcr.io/slideboy/hma-next-manager:v1.0.3`.
+Image de cette version : `ghcr.io/slideboy/hma-next-manager:v1.1.0`.
 Consultez les guides complets avant de saisir des identifiants :
-https://github.com/slideboy/hma-next/blob/v1.0.3/docs/fr/INSTALLATION.md
+https://github.com/slideboy/hma-next/blob/v1.1.0/docs/fr/INSTALLATION.md
 Vérifiez l'empreinte du certificat HTTPS, créez le premier administrateur,
 puis ajoutez les Agents depuis l'interface. Conservez les volumes persistants.
 Ne pas exposer HMA Next directement à Internet.
@@ -34,7 +34,7 @@ docker compose up -d
 ```
 
 See the complete guide before entering credentials:
-https://github.com/slideboy/hma-next/blob/v1.0.3/docs/en/INSTALLATION.md
+https://github.com/slideboy/hma-next/blob/v1.1.0/docs/en/INSTALLATION.md
 Verify the HTTPS certificate fingerprint, create the first administrator,
 and add Agents from the interface. Preserve the persistent volumes.
 Do not expose HMA Next directly to the Internet.

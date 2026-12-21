@@ -17,6 +17,8 @@ var ErrAgentChanged = errors.New("agent changed while removing")
 var ErrNoAgentStopRequest = errors.New("no stop request for Agent")
 
 type AgentRecord struct {
+	MaintenanceGuard *FleetMaintenanceGuard `json:"maintenance_guard,omitempty"`
+	MaintenanceActivity string `json:"maintenance_activity,omitempty"`
 	ManagerHost        bool             `json:"manager_host"`
 	APTMaintenance     *AgentAPTSummary `json:"apt_maintenance,omitempty"`
 	ID                 string           `json:"id"`
@@ -140,6 +142,10 @@ func InitAgentSchema(ctx context.Context, db *sql.DB) error {
             generation INTEGER NOT NULL CHECK(generation > 0)
         ) STRICT`,
 		`CREATE TABLE IF NOT EXISTS manager_host_settings (
+            id INTEGER PRIMARY KEY CHECK(id = 1),
+            agent_id TEXT NOT NULL REFERENCES hma_agents(id) ON DELETE CASCADE
+        ) STRICT`,
+		`CREATE TABLE IF NOT EXISTS manager_host_maintenance_guard (
             id INTEGER PRIMARY KEY CHECK(id = 1),
             agent_id TEXT NOT NULL REFERENCES hma_agents(id) ON DELETE CASCADE
         ) STRICT`,

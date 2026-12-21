@@ -568,6 +568,24 @@ func newAgentMachinesHandler(auth *AdminAuthService, db *sql.DB, logger *log.Log
 			writeAPIError(w, 500, "internal_error", "internal server error")
 			return
 		}
+		guards, err := storage.ReadFleetMaintenanceGuards(r.Context(), db, clock().UTC())
+		if err != nil {
+			logger.Print("Agent maintenance guard read failed")
+			writeAPIError(w, 500, "internal_error", "internal server error")
+			return
+		}
+		activities, err := storage.ReadFleetMaintenanceActivities(r.Context(), db, clock().UTC())
+		if err != nil {
+			logger.Print("Agent maintenance activity read failed")
+			writeAPIError(w, 500, "internal_error", "internal server error")
+			return
+		}
+		for i := range machines {
+			if guard, ok := guards[machines[i].ID]; ok {
+				machines[i].MaintenanceGuard = &guard
+			}
+			machines[i].MaintenanceActivity = activities[machines[i].ID]
+		}
 		_ = json.NewEncoder(w).Encode(struct {
 			Machines              []storage.AgentRecord `json:"machines"`
 			OfflineAfterSeconds   int64                 `json:"offline_after_seconds"`

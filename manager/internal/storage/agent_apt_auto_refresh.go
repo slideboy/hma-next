@@ -13,7 +13,7 @@ import (
 // from an Agent advertising the required APT capabilities.
 //
 // Policy, eligibility, deadline and operation creation are checked
-// in one atomic SQLite statement.
+// atomically, together with the Manager-host interlock.
 func QueueDueAgentAPTRefresh(
 	ctx context.Context,
 	db *sql.DB,
@@ -32,7 +32,18 @@ func QueueDueAgentAPTRefresh(
 	operationID := base64.RawURLEncoding.EncodeToString(random[:])
 	timestamp := now.UTC().Unix()
 
-	result, err := db.ExecContext(ctx, `
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return false, err
+	}
+	defer tx.Rollback()
+	if err := checkFleetMaintenanceGuard(ctx, tx, id, now, false); err != nil {
+		if errors.Is(err, ErrManagerHostMaintenanceBusy) || errors.Is(err, ErrRemoteMaintenanceBusy) {
+			return false, nil // A due automatic refresh is deferred, not failed.
+		}
+		return false, err
+	}
+	result, err := tx.ExecContext(ctx, `
         INSERT INTO hma_agent_apt_refresh
             (agent_id, operation_id, requested_at, status)
         SELECT a.id, ?, ?, 'pending'
@@ -99,5 +110,11 @@ func QueueDueAgentAPTRefresh(
 	}
 
 	count, err := result.RowsAffected()
-	return count == 1, err
+	if err != nil {
+		return false, err
+	}
+	if err := tx.Commit(); err != nil {
+		return false, err
+	}
+	return count == 1, nil
 }

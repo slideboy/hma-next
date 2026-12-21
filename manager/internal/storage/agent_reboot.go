@@ -143,6 +143,9 @@ func RequestAgentReboot(ctx context.Context, db *sql.DB, id, name string, now ti
 	if !(rebootRequired.Valid && rebootRequired.Bool) && !kernelChanged {
 		return ErrAgentRebootNotReady
 	}
+	if err := checkFleetMaintenanceGuard(ctx, tx, id, now, true); err != nil {
+		return err
+	}
 	_, err = tx.ExecContext(ctx, `INSERT INTO hma_agent_reboot(agent_id,requested_at,status) VALUES(?,?,'pending')
       ON CONFLICT(agent_id) DO UPDATE SET requested_at=excluded.requested_at,status='pending',acknowledged_at=0,finished_at=0`, id, now.UTC().Unix())
 	if err != nil {

@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { t } from './i18n.js'
+import { maintenanceGuardError } from './maintenanceGuard.js'
 import { machineLabel, agentUpgradeTarget } from './machinePresentation.js'
 import AgentUpgradeNotice from './AgentUpgradeNotice.vue'
 import MaintenanceProgress from './MaintenanceProgress.vue'
@@ -17,9 +18,10 @@ const props = defineProps({
   refreshTick: { type: Number, required: true },
   inventoryError: { type: Boolean, default: false },
   inlineTarget: { type: Object, default: null },
+  fleetBlockReason: { type: String, default: 'maintenanceGuard.unavailable' },
 })
 
-const emit = defineEmits(['unauthorized', 'dialog-context'])
+const emit = defineEmits(['unauthorized', 'dialog-context', 'guard-refused', 'maintenance-requested'])
 
 const state = ref(null)
 const sending = ref(false)
@@ -40,11 +42,13 @@ const differentVersion = computed(() =>
 
 const ready = computed(() =>
   !sending.value &&
+  !props.fleetBlockReason &&
   !props.inventoryError && !readError.value &&
   canRequestAgentUpgrade(props.machine, state.value))
 
 const confirmEligible = computed(() =>
   !!confirmation.value &&
+  !props.fleetBlockReason &&
   !props.inventoryError && !readError.value &&
   canRequestAgentUpgrade(props.machine, state.value) &&
   props.machine.id === confirmation.value.id &&
@@ -175,6 +179,7 @@ async function requestUpgrade() {
       props.machine.id, version, props.csrfToken)
 
     if (active) {
+      emit('maintenance-requested')
       outcome.value = 'sent'
       state.value = {
         ...state.value,
@@ -186,6 +191,10 @@ async function requestUpgrade() {
     if (!active) return
     if (error instanceof ApiError && error.status === 401) {
       emit('unauthorized')
+    } else if (maintenanceGuardError(error)) {
+      // An explicit interlock refusal is not an uncertain operation.
+      following.value = false
+      emit('guard-refused', target.id, maintenanceGuardError(error))
     } else {
       outcome.value = 'uncertain'
       actionError.value = true
@@ -225,6 +234,11 @@ onBeforeUnmount(() => {
             @click="openConfirmation">
       {{ t('agentUpgrade.action') }}
     </button>
+
+    <small v-if="differentVersion && state.capable && fleetBlockReason"
+           class="upgrade-note" role="status">
+      {{ t(fleetBlockReason) }}
+    </small>
 
     <small v-if="showStatus"
            role="status"
@@ -285,7 +299,7 @@ onBeforeUnmount(() => {
         <p v-if="!confirmEligible"
            class="simulation-warning"
            role="status">
-          {{ t('agentUpgrade.confirmUnavailable') }}
+          {{ t(fleetBlockReason || 'agentUpgrade.confirmUnavailable') }}
         </p>
 
         <div class="maintenance-confirm-actions">
@@ -395,4 +409,8 @@ onBeforeUnmount(() => {
 .agent-upgrade>button:disabled{opacity:.5}
 .upgrade-success{color:#b4f0c7}
 .upgrade-note{color:#efb17e}
+
+/* G1.4 - Finition des commandes. */
+.agent-upgrade>button{background:var(--hma-primary-face);border-color:var(--hma-primary-edge);color:var(--hma-primary-text);box-shadow:var(--hma-primary-shadow)}
+.agent-upgrade>button:hover:not(:disabled){filter:brightness(1.09)}
 </style>

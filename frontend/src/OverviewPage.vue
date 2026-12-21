@@ -13,6 +13,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['select-machine', 'show-all'])
 const displayedMachines = computed(() => managerHostFirst(props.machines).slice(0, 6))
+const activeMaintenanceCount = computed(() => props.machines.filter(item => item.maintenanceActivity).length)
 </script>
 
 <template>
@@ -21,6 +22,12 @@ const displayedMachines = computed(() => managerHostFirst(props.machines).slice(
       <h1 id="overview-title">{{ t('overview.title') }}</h1>
       <p>{{ t('overview.subtitle') }}</p>
     </header>
+
+    <button v-if="activeMaintenanceCount" class="overview-activity-link" type="button" @click="emit('show-all')">
+      <span class="overview-activity-dot" aria-hidden="true"></span>
+      {{ t(activeMaintenanceCount === 1 ? 'activity.countOne' : 'activity.countMany', { count: activeMaintenanceCount }) }}
+      <span aria-hidden="true">→</span>
+    </button>
 
     <div class="overview-metrics" :aria-label="t('overview.summaryAria')">
       <div class="overview-metric">
@@ -91,6 +98,9 @@ const displayedMachines = computed(() => managerHostFirst(props.machines).slice(
 </template>
 
 <style scoped>
+.overview-activity-link{display:inline-flex;align-items:center;gap:9px;max-width:100%;margin:0 0 16px;padding:7px 12px;border:1px solid #bb8b63;border-radius:20px;background:#563b2d;color:#fff4e8;font-size:12px;font-weight:800;text-align:left;box-shadow:inset 0 1px 0 #e7ae7e66}
+.overview-activity-link:hover{border-color:#e1b18b;background:#684932}
+.overview-activity-dot{width:7px;height:7px;border-radius:50%;background:#f4bd86;flex:0 0 auto}
 .overview-intro{margin:13px 0 24px}
 .overview-intro h1{font-size:var(--hma-page-title-size);line-height:1.12;color:#fff9f3}
 .overview-intro p{margin-top:10px;font-size:var(--hma-page-subtitle-size);color:#c9d1d1}
@@ -107,8 +117,8 @@ const displayedMachines = computed(() => managerHostFirst(props.machines).slice(
 .overview-empty strong{font-size:20px;color:#fff9f3}
 .overview-empty p{font-size:14px;color:#c4d0d1;margin-top:12px;line-height:1.5}
 .overview-machine{min-height:186px;padding:21px 24px 18px;text-align:left;color:inherit;display:flex;flex-direction:column;gap:0;transition:transform .17s ease,box-shadow .17s ease,border-color .17s ease;position:relative;overflow:hidden}
-.overview-machine::before{content:"";position:absolute;inset:0;background:linear-gradient(133deg,#e7f3ef0d,transparent 46%);pointer-events:none}
-.overview-machine:hover{transform:translateY(-3px);border-color:#ac886d;box-shadow:0 25px 37px #02080cc0,inset 0 1px 0 #e4efec3d}
+.overview-machine::before{content:"";position:absolute;inset:0;background:linear-gradient(215deg,#e7f3ef15,transparent 52%);pointer-events:none}
+.overview-machine:hover{transform:translateY(-3px);border-color:#d1a27d;box-shadow:0 18px 29px #02080c79,inset 0 1px 0 #e4efec55}
 .overview-machine:focus-visible{outline:3px solid #f4b376;outline-offset:3px}
 .overview-machine-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .overview-server-icon{width:26px;height:26px;fill:none;stroke:#eeb27e;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
@@ -128,4 +138,8 @@ const displayedMachines = computed(() => managerHostFirst(props.machines).slice(
 .overview-all-link span{font-size:21px;margin-left:9px}
 @media(max-width:1280px){.overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.overview-metric{gap:11px;padding:0 12px}.overview-metric strong{font-size:39px}.overview-metric span{font-size:12px}}
 @media(max-width:730px){.overview-intro{margin:17px 0 25px}.overview-intro p{font-size:15px}.overview-metrics{grid-template-columns:1fr;gap:0;padding:4px 0}.overview-metric{border:0;border-bottom:1px solid #52646a;padding:10px 4px}.overview-metric:last-child{border:0}.overview-grid{grid-template-columns:1fr}.overview-page :deep(.section-heading h2){font-size:23px}.overview-machine{min-height:175px}}
+
+/* G1.4 - Finition des commandes. */
+.overview-all-link{background:var(--hma-secondary-face);border-color:var(--hma-secondary-edge);color:var(--hma-secondary-text);box-shadow:var(--hma-secondary-shadow)}
+.overview-all-link:hover:not(:disabled){filter:brightness(1.09)}
 </style>

@@ -76,6 +76,10 @@ func newAgentAPTWriteRequestHandler(auth *AdminAuthService, db *sql.DB, logger *
 			writeAPIError(w, 409, "name_mismatch", "machine name mismatch")
 		case errors.Is(err, storage.ErrAgentAPTUnsupported):
 			writeAPIError(w, 409, "unsupported_os", "Debian required")
+		case errors.Is(err, storage.ErrRemoteMaintenanceBusy):
+			writeAPIError(w, 409, "remote_maintenance_busy", "remote maintenance in progress")
+		case errors.Is(err, storage.ErrManagerHostMaintenanceBusy):
+			writeAPIError(w, 409, "manager_host_busy", "Manager host maintenance in progress")
 		case errors.Is(err, storage.ErrAgentAPTBusy):
 			writeAPIError(w, 409, "operation_pending", "APT operation pending")
 		case errors.Is(err, storage.ErrAgentAPTNotReady):

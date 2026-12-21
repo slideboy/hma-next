@@ -8,7 +8,7 @@ name: hma-next
 
 services:
   manager:
-    image: ghcr.io/slideboy/hma-next-manager:v1.0.3
+    image: ghcr.io/slideboy/hma-next-manager:v1.1.0
     container_name: hma-next-manager
     # Définir HMA_TLS_HOST avant le premier démarrage
     # pour inclure l'adresse IP ou le DNS dans le certificat HTTPS.

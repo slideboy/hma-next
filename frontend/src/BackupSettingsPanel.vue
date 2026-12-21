@@ -1131,4 +1131,11 @@ onBeforeUnmount(() => {
     align-self: flex-start;
   }
 }
+
+/* G1.4 - Finition des commandes. */
+.backup-save{background:var(--hma-primary-face);border-color:var(--hma-primary-edge);color:var(--hma-primary-text);box-shadow:var(--hma-primary-shadow)}
+.restore-dialog .backup-save:not(.restore-confirm),.backup-icon-button{background:var(--hma-secondary-face);border-color:var(--hma-secondary-edge);color:var(--hma-secondary-text);box-shadow:var(--hma-secondary-shadow)}
+.backup-save.restore-confirm{background:var(--hma-danger-face);border-color:var(--hma-danger-edge);color:var(--hma-danger-text);box-shadow:var(--hma-danger-shadow)}
+.backup-save:hover:not(:disabled),.backup-icon-button:hover:not(:disabled){filter:brightness(1.09)}
+.backup-icon-button:hover:not(:disabled){background:var(--hma-secondary-face);border-color:var(--hma-secondary-edge)}
 </style>

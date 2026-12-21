@@ -98,6 +98,10 @@ func requestAgentAPTWrite(ctx context.Context, db *sql.DB, id, confirmedName str
 		return "", ErrAgentAPTBusy
 	}
 
+	if err := checkFleetMaintenanceGuard(ctx, tx, id, now, true); err != nil {
+		return "", err
+	}
+
 	if cleanupDigest != "" {
 		if err := queueAgentAutoremoveTx(ctx, tx, id, operation,
 			cleanupDigest, now); err != nil {

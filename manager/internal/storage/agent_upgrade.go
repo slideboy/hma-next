@@ -133,6 +133,9 @@ func RequestAgentUpgrade(ctx context.Context, db *sql.DB, id, version string, no
 		return ErrAgentUpgradeBusy
 	}
 
+	if err := checkFleetMaintenanceGuard(ctx, tx, id, now, true); err != nil {
+		return err
+	}
 	_, err = tx.ExecContext(ctx, `UPDATE hma_agent_upgrade
         SET version=?,status='pending',updated_at=? WHERE agent_id=?`,
 		version, now.Unix(), id)

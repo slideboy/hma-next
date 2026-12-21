@@ -12,6 +12,7 @@ import { activeMaintenanceOperations, postInstallReportsPending, refreshSuccessN
 import SettingsPage from './SettingsPage.vue'
 import BackupsPage from './BackupsPage.vue'
 import ManagerHostMark from './ManagerHostMark.vue'
+import { maintenanceGuardReason, maintenanceGuardError } from './maintenanceGuard.js'
 import { aptRefreshSchedule, aptReadSchedule } from './maintenanceSchedule.js'
 import { parseNavigation, navigationHash, resolveNavigation } from './navigation.js'
 import { language, t } from './i18n.js'
@@ -35,6 +36,7 @@ const inventoryKnown = ref(false)
 const inventoryLoading = ref(false)
 const inventoryError = ref(false)
 const inventoryNow = ref(Date.now() / 1000)
+const fleetRefusal = ref(null)
 const machines = computed(() => machineRecords.value.map((record) => presentAgentMachine(record, inventoryNow.value)))
 
 function stopInventory() {
@@ -42,6 +44,7 @@ function stopInventory() {
   if (inventoryTimer !== null) window.clearInterval(inventoryTimer)
   inventoryTimer = null
   machineRecords.value = []
+  fleetRefusal.value = null
   inventoryKnown.value = false
   inventoryLoading.value = false
   inventoryError.value = false
@@ -49,20 +52,22 @@ function stopInventory() {
   upgradeContext.value = null
 }
 
-async function refreshInventory() {
+async function refreshInventory(refreshDetails = true) {
   if (!mounted || phase.value !== 'authenticated' || inventoryLoading.value) return
   const generation = inventoryGeneration
+  const refusalAtStart = fleetRefusal.value
   inventoryNow.value = Date.now() / 1000
   inventoryLoading.value = true
   try {
     const records = await adminMachines()
     if (!mounted || generation !== inventoryGeneration) return
     machineRecords.value = records
+    if (fleetRefusal.value === refusalAtStart) fleetRefusal.value = null
     inventoryKnown.value = true
     inventoryError.value = false
     syncNavigation()
     // Refresh only the open Debian detail, not every machine in the fleet.
-    if (page.value === 'maintenance' && machine.value && supportsDebianAPT(machine.value)) {
+    if (refreshDetails && page.value === 'maintenance' && machine.value && supportsDebianAPT(machine.value)) {
       void refreshMachineMaintenance(machine.value.id)
       void refreshAPTRefresh(machine.value.id)
       void refreshAPTInstall(machine.value.id)
@@ -90,6 +95,8 @@ function startInventory() {
     ticks = (ticks + 1) % 4
     if (page.value !== 'maintenance' || ticks === 0) {
       void refreshInventory()
+    } else {
+      void refreshInventory(false)
     }
   }, 5_000)
 }
@@ -245,6 +252,23 @@ const maintenanceReturnPage = ref('detail')
 const maintenanceBackPage = computed(() => maintenanceReturnPage.value === 'maintenance-list' ? 'maintenance-list' : 'machines')
 const maintenanceReturnLabel = computed(() => maintenanceBackPage.value === 'maintenance-list' ? t('breadcrumb.backMaintenance') : t('breadcrumb.backMachines'))
 const machine = computed(() => machines.value.find((item) => item.id === selectedId.value) ?? null)
+function fleetBlock(target, family) {
+  return maintenanceGuardReason(target, family, inventoryError.value, fleetRefusal.value)
+}
+const fleetRefreshBlock = computed(() => fleetBlock(machine.value, 'refresh'))
+const fleetInterruptiveBlock = computed(() => fleetBlock(machine.value, 'interruptive'))
+
+function handleFleetRefusal(id, code) {
+  fleetRefusal.value = { id, code }
+  void refreshInventory(false)
+}
+
+function consumeFleetRefusal(error, id) {
+  const code = maintenanceGuardError(error)
+  if (!code) return false
+  handleFleetRefusal(id, code)
+  return true
+}
 const upgradeContext = ref(null)
 const upgradeSlot = ref(null)
 
@@ -397,7 +421,7 @@ const rebootDisplayStatus = computed(() =>
 const rebootJustified = computed(() =>
   rebootJustifiedAfterInstall(machine.value, aptInstallState.value, inventoryNow.value))
 
-const rebootEligible = computed(() => !cleanupBusy.value && !rebootDone.value && rebootJustified.value &&
+const rebootEligible = computed(() => !fleetInterruptiveBlock.value && !cleanupBusy.value && !rebootDone.value && rebootJustified.value &&
   !rebootAttempt.value &&
   rebootState.value?.capable === true &&
   ['not_requested', 'expired', 'completed', 'busy', 'failed'].includes(rebootState.value?.status) &&
@@ -537,6 +561,7 @@ async function confirmReboot() {
     await adminRequestMachineReboot(
       target.id, target.displayName,
       session.value.csrfToken, target.managerHost)
+    void refreshInventory(false)
   } catch (error) {
     if (!isCurrent()) return
     if (error instanceof ApiError && error.status === 401) {
@@ -544,7 +569,9 @@ async function confirmReboot() {
       return
     }
 
-    if (isExplicitRebootRefusal(error)) {
+    if (consumeFleetRefusal(error, target.id)) {
+      rebootAttempt.value = null
+    } else if (isExplicitRebootRefusal(error)) {
       rebootAttempt.value = null
       rebootActionError.value = 'machineMaint.reboot.refused'
     } else {
@@ -600,7 +627,7 @@ async function refreshAPTRefresh(id) {
 
 async function requestAPTRefresh() {
   const target = machine.value
-  if (!target || !supportsDebianAPT(target) || !target.connected ||
+  if (!target || !supportsDebianAPT(target) || !target.connected || fleetRefreshBlock.value ||
       target.stopRequestedAt || target.stopAcknowledgedAt || cleanupBusy.value ||
       aptRefreshState.value?.capable !== true || aptRefreshReadError.value ||
       aptInstallState.value?.status === 'pending' ||
@@ -616,6 +643,7 @@ async function requestAPTRefresh() {
     aptRefreshState.value = { status: 'pending', capable: aptRefreshState.value?.capable === true, operationId, requestedAt: 0, finishedAt: 0 }
     aptRefreshReadError.value = false
     void refreshAPTRefresh(target.id)
+    void refreshInventory(false)
   } catch (error) {
     if (!mounted || generation !== authGeneration) return
     if (error instanceof ApiError && error.status === 401) {
@@ -623,7 +651,7 @@ async function requestAPTRefresh() {
       return
     }
     // A lost browser response does not prove the Manager rejected the order.
-    aptRefreshActionError.value = true
+    if (!consumeFleetRefusal(error, target.id)) aptRefreshActionError.value = true
     void refreshAPTRefresh(target.id)
   } finally {
     aptRefreshSending.value = false
@@ -633,7 +661,7 @@ async function requestAPTRefresh() {
 // The install button requires a live Agent, a currently successful simulation
 // without removals, and an explicitly provisioned privileged APT helper.
 const aptInstallEligible = computed(() => {
-  if (cleanupBusy.value) return false
+  if (fleetInterruptiveBlock.value || cleanupBusy.value) return false
   const plan = maintenanceSimulationPlan.value
   return supportsDebianAPT(machine.value) && machine.value?.connected &&
     maintenanceState.value?.status === 'ok' && maintenanceSimulation.value?.status === 'ok' &&
@@ -739,10 +767,11 @@ async function confirmAPTInstall() {
     if (!mounted || generation !== authGeneration || selectedId.value !== target.id) return
     aptInstallState.value = { ...aptInstallState.value, status: 'pending', operationId: op, requestedAt: 0, finishedAt: 0 }
     void refreshAPTInstall(target.id)
+    void refreshInventory(false)
   } catch (error) {
     if (!mounted || generation !== authGeneration) return
     if (error instanceof ApiError && error.status === 401) { authenticationLost(); return }
-    aptInstallActionError.value = true
+    if (!consumeFleetRefusal(error, target.id)) aptInstallActionError.value = true
     void refreshAPTInstall(target.id)
   } finally {
     aptInstallSending.value = false
@@ -907,7 +936,7 @@ const cleanupCount = computed(() => supportsDebianAPT(machine.value) &&
 const cleanupEligible = computed(() => {
   const state = cleanupState.value
   const observed = maintenanceState.value?.lastAttemptAt ?? 0
-  return phase.value === 'authenticated' && !!session.value && !logoutPending.value &&
+  return !fleetInterruptiveBlock.value && phase.value === 'authenticated' && !!session.value && !logoutPending.value &&
     page.value === 'maintenance' && maintenanceTab.value === 'cleanup' && !inventoryError.value &&
     cleanupCount.value > 0 && !!cleanupObservation.value?.digest && state?.capable === true &&
     !cleanupBusy.value && !cleanupLoading.value && !maintenanceLoading.value &&
@@ -972,11 +1001,14 @@ async function confirmCleanup() {
     const op = await adminRequestAPTAutoremove(confirmed.id, confirmed.name, csrf, confirmed.managerHost, confirmed.digest)
     if (!mounted || generation !== cleanupGeneration || selectedId.value !== confirmed.id || page.value !== 'maintenance') return
     cleanupState.value = { status: 'pending', capable: false, operationId: op, requestedAt: 0, finishedAt: 0 }
+    void refreshInventory(false)
   } catch (error) {
     if (!mounted || generation !== cleanupGeneration) return
     if (error instanceof ApiError && error.status === 401) { authenticationLost(); return }
-    cleanupActionError.value = true
-    cleanupReadError.value = true
+    if (!consumeFleetRefusal(error, confirmed.id)) {
+      cleanupActionError.value = true
+      cleanupReadError.value = true
+    }
   } finally {
     if (mounted && generation === cleanupGeneration) {
       cleanupSending.value = false
@@ -1428,10 +1460,14 @@ function formatSystemReportTime(seconds) {
             <p v-else-if="maintenanceState?.status === 'error'" class="detail-caption" role="alert">{{ t('machineMaint.collectionFailed', { reason: t('machineMaint.error.' + maintenanceState.errorCode) }) }}</p>
           </div>
           <div class="maintenance-detail-scroll">
+            <div v-if="fleetInterruptiveBlock" class="fleet-maintenance-notice" role="status" aria-live="polite">
+              <strong>{{ t('maintenanceGuard.title') }}</strong>
+              <p>{{ t(fleetInterruptiveBlock) }}</p>
+            </div>
             <div class="glass refresh-panel">
               <div><h2>{{ t('machineMaint.refreshRepos') }}</h2><p>{{ t('machineMaint.refreshDescription') }}</p></div>
               <button class="primary-button" type="button"
-                :disabled="cleanupBusy || !supportsDebianAPT(machine) || !machine.connected || machine.stopRequestedAt || machine.stopAcknowledgedAt || aptRefreshState?.capable !== true || aptRefreshLoading || aptRefreshReadError || aptRefreshSending || !aptRefreshState || aptRefreshState.status === 'pending' || aptInstallState?.status === 'pending' || rebootTracking || rebootSending"
+                :disabled="Boolean(fleetRefreshBlock) || cleanupBusy || !supportsDebianAPT(machine) || !machine.connected || machine.stopRequestedAt || machine.stopAcknowledgedAt || aptRefreshState?.capable !== true || aptRefreshLoading || aptRefreshReadError || aptRefreshSending || !aptRefreshState || aptRefreshState.status === 'pending' || aptInstallState?.status === 'pending' || rebootTracking || rebootSending"
                 @click="requestAPTRefresh">{{ t(aptRefreshSending ? 'machineMaint.refresh.sending' : aptRefreshState?.status === 'failed' || aptRefreshState?.status === 'unknown' ? 'machineMaint.refresh.retry' : 'machineMaint.refresh.start') }}</button>
               <p v-if="supportsDebianAPT(machine) && aptRefreshState && !aptRefreshState.capable" class="detail-caption" role="status">{{ t('machineMaint.refresh.incompatible') }}</p>
               <p v-if="aptRefreshReadError && !(rebootReconnect && isTemporaryManagerError(aptRefreshReadError))" class="detail-caption maintenance-status maintenance-status--error" role="alert"><span class="maintenance-status-icon" aria-hidden="true"></span>{{ t('machineMaint.refresh.readFailed') }}</p>
@@ -1552,7 +1588,7 @@ function formatSystemReportTime(seconds) {
               <p><strong>{{ cleanupConfirmation.name }}</strong></p>
               <p>{{ t('machineMaint.cleanup.confirm', { count: cleanupConfirmation.count }) }}</p>
               <div v-if="cleanupConfirmation.managerHost" class="manager-host-warning"><ManagerHostMark /><p>{{ t('machineMaint.cleanup.hostWarning') }}</p></div>
-              <p class="simulation-warning maintenance-confirm-warning" :class="{ 'maintenance-confirm-warning--hidden': cleanupConfirmReady }" :aria-hidden="cleanupConfirmReady" role="status">{{ t('machineMaint.install.confirmUnavailable') }}</p>
+              <p class="simulation-warning maintenance-confirm-warning" :class="{ 'maintenance-confirm-warning--hidden': cleanupConfirmReady }" :aria-hidden="cleanupConfirmReady" role="status">{{ t(fleetInterruptiveBlock || 'machineMaint.install.confirmUnavailable') }}</p>
               <div class="maintenance-confirm-actions">
                 <button class="removal-action" type="button" autofocus @click="resetCleanupConfirmation">{{ t('common.cancel') }}</button>
                 <button class="primary-button" type="button" :disabled="!cleanupConfirmReady" @click="confirmCleanup">{{ t('machineMaint.cleanup.confirmButton') }}</button>
@@ -1597,7 +1633,7 @@ function formatSystemReportTime(seconds) {
                  :class="{ 'maintenance-confirm-warning--hidden': aptInstallConfirmEligible }"
                  :aria-hidden="aptInstallConfirmEligible"
                  role="status">
-                {{ t('machineMaint.install.confirmUnavailable') }}
+                {{ t(fleetInterruptiveBlock || 'machineMaint.install.confirmUnavailable') }}
               </p>
 
               <div class="maintenance-confirm-actions">
@@ -1643,7 +1679,7 @@ function formatSystemReportTime(seconds) {
                  :class="{ 'maintenance-confirm-warning--hidden': rebootConfirmEligible }"
                  :aria-hidden="rebootConfirmEligible"
                  role="status">
-                {{ t('machineMaint.reboot.confirmUnavailable') }}
+                {{ t(fleetInterruptiveBlock || 'machineMaint.reboot.confirmUnavailable') }}
               </p>
 
               <div class="maintenance-confirm-actions">
@@ -1685,6 +1721,9 @@ function formatSystemReportTime(seconds) {
           :inventory-error="Boolean(inventoryError) ||
             !machines.some(item => item.id === upgradeMachine.id)"
           :inline-target="upgradeInlineTarget"
+          :fleet-block-reason="fleetBlock(upgradeMachine, 'interruptive')"
+          @guard-refused="handleFleetRefusal"
+          @maintenance-requested="refreshInventory(false)"
           @dialog-context="setUpgradeContext"
           @unauthorized="authenticationLost"
         />
@@ -1694,6 +1733,12 @@ function formatSystemReportTime(seconds) {
 </template>
 
 <style scoped>
+.fleet-maintenance-notice{
+  margin:0 0 16px;padding:13px 18px;border:1px solid #ca996e;border-left:4px solid #efb17e;border-radius:12px;
+  background:linear-gradient(120deg,#5a483f66,#293d45e6);color:#f5d0ae;
+}
+.fleet-maintenance-notice strong{display:block;color:#f2bc90;font-size:15px}
+.fleet-maintenance-notice p{margin:5px 0 0;line-height:1.45;font-size:14px}
 .agent-upgrade-slot{display:contents}
 .manager-host-warning{
   margin:16px 0;
@@ -1797,4 +1842,10 @@ function formatSystemReportTime(seconds) {
 .maintenance-detail-view .maintenance-status--success{color:#a7e7bd;font-weight:700}
 .maintenance-detail-view .maintenance-status--warning{color:#ffb574;font-weight:750}
 .maintenance-detail-view .maintenance-status--error{color:#ffb6a7;font-weight:750}
+
+/* G1.4 - Finition des commandes. */
+.auth-state button{background:var(--hma-primary-face);border-color:var(--hma-primary-edge);color:var(--hma-primary-text);box-shadow:var(--hma-primary-shadow)}
+.inventory-feedback button,.removal-close,:deep(.agent-upgrade-dialog .removal-action),.removal-action{background:var(--hma-secondary-face);border-color:var(--hma-secondary-edge);color:var(--hma-secondary-text);box-shadow:var(--hma-secondary-shadow)}
+.agent-remove-button,.removal-button{background:var(--hma-danger-face);border-color:var(--hma-danger-edge);color:var(--hma-danger-text);box-shadow:var(--hma-danger-shadow)}
+.auth-state button:hover:not(:disabled),.inventory-feedback button:hover:not(:disabled),.removal-close:hover:not(:disabled),.removal-button:hover:not(:disabled),.removal-action:hover:not(:disabled),:deep(.agent-upgrade-dialog .removal-action:hover:not(:disabled)){filter:brightness(1.09)}
 </style>
